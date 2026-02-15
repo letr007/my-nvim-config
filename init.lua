@@ -55,7 +55,6 @@ vim.o.list = false
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
-vim.opt.relativenumber = false
 -- 插入模式显示绝对行号，正常模式显示相对行号
 vim.api.nvim_create_autocmd({"InsertEnter", "BufEnter", "FocusGained", "WinEnter"}, {
     pattern = "*",
@@ -97,15 +96,10 @@ local plugins = {
         build = ":TSUpdate",
         config = function()
             local treesitter = require("nvim-treesitter")
-            treesitter.setup()
-            treesitter.install { 'c', 'cpp', 'python' }
-            
-            vim.api.nvim_create_autocmd('FileType', {
-                pattern = { 'c', 'cpp', 'python' },
-                callback = function()
-                    vim.treesitter.start()
-                end,
+            treesitter.setup({
+                highlight = { enable = true }
             })
+            treesitter.install { 'c', 'cpp', 'python' }
         end
     },
     -- 自动括号
@@ -223,7 +217,7 @@ local plugins = {
         dependencies = { 'nvim-tree/nvim-web-devicons' },
         config = function()
             require('lualine').setup({
-                options = { theme = 'catppuccin' }
+                options = { theme = 'auto' }
             })
         end
     },
@@ -389,12 +383,20 @@ local plugins = {
     },
 
     -- 主题
+    -- {
+    --     "catppuccin/nvim",
+    --     name = "catppuccin",
+    --     priority = 1000,
+    --     config = function()
+    --         vim.cmd.colorscheme("catppuccin")
+    --     end
+    -- },
     {
-        "catppuccin/nvim",
-        name = "catppuccin",
+        "folke/tokyonight.nvim",
+        lazy = false,
         priority = 1000,
         config = function()
-            vim.cmd.colorscheme("catppuccin")
+            vim.cmd.colorscheme("tokyonight-storm")
         end
     },
 
@@ -428,75 +430,120 @@ local plugins = {
         config = true
     },
 
-    -- AI 
+    -- 快速注释
     {
-    "yetone/avante.nvim",
-    -- 如果您想从源代码构建，请执行 `make BUILD_FROM_SOURCE=true`
-    -- ⚠️ 一定要加上这一行配置！！！！！
-    build = vim.fn.has("win32") ~= 0
-        and "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false"
-        or "make",
-    event = "VeryLazy",
-    version = false, -- 永远不要将此值设置为 "*"！永远不要！
-    ---@module 'avante'
-    ---@type avante.Config
-    opts = {
-        -- 在此处添加任何选项
-        -- 例如
-        provider = "openai",
-        providers = {
-            openai = {
-                endpoint = "https://api.deepseek.com/v1/",
-                model = "deepseek-chat",
-                timeout = 60000,  -- 可适当延长
-                extra_request_body = {
-                    temperature = 0.7,
-                    max_tokens = 4096,
-                    top_p = 0.95,
-                    frequency_penalty = 0.0,
-                    presence_penalty = 0.0,
-                    stream = true,  -- 如果插件支持流式响应
-                },
-            }
-        },
+        "numToStr/Comment.nvim",
+        config = function ()
+            require("Comment").setup()
+        end
     },
-    dependencies = {
-        "nvim-lua/plenary.nvim",
-        "MunifTanjim/nui.nvim",
-        --- 以下依赖项是可选的，
-        "echasnovski/mini.pick", -- 用于文件选择器提供者 mini.pick
-        "nvim-telescope/telescope.nvim", -- 用于文件选择器提供者 telescope
-        "hrsh7th/nvim-cmp", -- avante 命令和提及的自动完成
-        "ibhagwan/fzf-lua", -- 用于文件选择器提供者 fzf
-        "nvim-tree/nvim-web-devicons", -- 或 echasnovski/mini.icons
-        "zbirenbaum/copilot.lua", -- 用于 providers='copilot'
-        {
-        -- 支持图像粘贴
-        "HakonHarnes/img-clip.nvim",
+
+    -- which-key
+    {
+        "folke/which-key.nvim",
         event = "VeryLazy",
         opts = {
-            -- 推荐设置
-            default = {
-            embed_image_as_base64 = false,
-            prompt_for_file_name = false,
-            drag_and_drop = {
-                insert_mode = true,
+
+        },
+        keys = {
+            {
+                "<leader>?",
+                function()
+                    require("which-key").show({ global = false })
+                end,
+                desc = "Buffer本地键映射(which-key)",
             },
-            -- Windows 用户必需
-            use_absolute_path = true,
-            },
-        },
-        },
-        {
-        -- 如果您有 lazy=true，请确保正确设置
-        'MeanderingProgrammer/render-markdown.nvim',
-        opts = {
-            file_types = { "markdown", "Avante" },
-        },
-        ft = { "markdown", "Avante" },
         },
     },
+
+    -- gitsigns
+    {
+        "lewis6991/gitsigns.nvim",
+        config = function ()
+            require("gitsigns").setup({
+                signs = {
+                add          = { text = '┃' },
+                change       = { text = '┃' },
+                delete       = { text = '_' },
+                topdelete    = { text = '‾' },
+                changedelete = { text = '~' },
+                untracked    = { text = '┆' },
+                },
+                -- 显示当前行代码作者
+                current_line_blame = true,
+            })
+        end
     }
+
+    -- AI 
+    --{
+    --"yetone/avante.nvim",
+    ---- 如果您想从源代码构建，请执行 `make BUILD_FROM_SOURCE=true`
+    ---- ⚠️ 一定要加上这一行配置！！！！！
+    --build = vim.fn.has("win32") ~= 0
+    --    and "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false"
+    --    or "make",
+    --event = "VeryLazy",
+    --version = false, -- 永远不要将此值设置为 "*"！永远不要！
+    -----@module 'avante'
+    -----@type avante.Config
+    --opts = {
+    --    -- 在此处添加任何选项
+    --    -- 例如
+    --    provider = "openai",
+    --    providers = {
+    --        openai = {
+    --            endpoint = "https://api.deepseek.com/v1/",
+    --            model = "deepseek-chat",
+    --            timeout = 60000,  -- 可适当延长
+    --            extra_request_body = {
+    --                temperature = 0.7,
+    --                max_tokens = 4096,
+    --                top_p = 0.95,
+    --                frequency_penalty = 0.0,
+    --                presence_penalty = 0.0,
+    --                stream = true,  -- 如果插件支持流式响应
+    --            },
+    --        }
+    --    },
+    --},
+    --dependencies = {
+    --    "nvim-lua/plenary.nvim",
+    --    "MunifTanjim/nui.nvim",
+    --    --- 以下依赖项是可选的，
+    --    "echasnovski/mini.pick", -- 用于文件选择器提供者 mini.pick
+    --    "nvim-telescope/telescope.nvim", -- 用于文件选择器提供者 telescope
+    --    "hrsh7th/nvim-cmp", -- avante 命令和提及的自动完成
+    --    "ibhagwan/fzf-lua", -- 用于文件选择器提供者 fzf
+    --    "nvim-tree/nvim-web-devicons", -- 或 echasnovski/mini.icons
+    --    "zbirenbaum/copilot.lua", -- 用于 providers='copilot'
+    --    {
+    --    -- 支持图像粘贴
+    --    "HakonHarnes/img-clip.nvim",
+    --    event = "VeryLazy",
+    --    opts = {
+    --        -- 推荐设置
+    --        default = {
+    --        embed_image_as_base64 = false,
+    --        prompt_for_file_name = false,
+    --        drag_and_drop = {
+    --            insert_mode = true,
+    --        },
+    --        -- Windows 用户必需
+    --        use_absolute_path = true,
+    --        },
+    --    },
+    --    },
+    --    {
+    --    -- 如果您有 lazy=true，请确保正确设置
+    --    'MeanderingProgrammer/render-markdown.nvim',
+    --    opts = {
+    --        file_types = { "markdown", "Avante" },
+    --    },
+    --    ft = { "markdown", "Avante" },
+    --    },
+    --},
+    --}
 }
 
 require("lazy").setup(plugins)
@@ -631,4 +678,4 @@ vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 
 -- 应用颜色主题
-vim.cmd.colorscheme("catppuccin")
+-- vim.cmd.colorscheme("catppuccin")
