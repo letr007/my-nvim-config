@@ -51,6 +51,7 @@ vim.o.termguicolors = true
 vim.o.background = "dark"
 vim.o.list = false
 
+
 -- 键位映射
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
@@ -95,11 +96,21 @@ local plugins = {
         lazy = false,
         build = ":TSUpdate",
         config = function()
-            local treesitter = require("nvim-treesitter")
-            treesitter.setup({
-                highlight = { enable = true }
+            local ts = require('nvim-treesitter')
+
+            ts.setup({
+                install_dir = vim.fn.stdpath('data') .. '/site'
             })
-            treesitter.install { 'c', 'cpp', 'python' }
+
+            ts.install({ 'python', 'lua', 'c', 'cpp', 'vue', 'html', 'javascript', 'rust', 'kotlin', 'java' })
+
+            vim.api.nvim_create_autocmd("FileType", {
+                pattern = { 'python', 'lua', 'c', 'cpp', 'vue', 'html', 'javascript', 'rust', 'kotlin', 'java' },
+                callback = function()
+                    vim.treesitter.start()
+                    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                end,
+            })
         end
     },
     -- 自动括号
@@ -113,7 +124,67 @@ local plugins = {
         "nvim-tree/nvim-tree.lua",
         dependencies = { "nvim-tree/nvim-web-devicons" },
         config = function()
-            require("nvim-tree").setup()
+            require("nvim-tree").setup({
+                sync_root_with_cwd = true,
+                respect_buf_cwd = true,
+                update_focused_file = {
+                    enable = true,
+                    update_root = true,
+                },
+                renderer = {
+                    root_folder_label = "  " .. vim.fn.fnamemodify(vim.fn.getcwd(), ":t"),
+                    highlight_git = true,          -- 给被修改的文件名染上 Git 颜色
+                    highlight_opened_files = "none",
+                    
+                    indent_markers = {
+                        enable = true,             -- 开启层级缩进线
+                        inline_arrows = true,
+                        icons = {
+                            corner = "└",
+                            edge = "│",
+                            item = "│",
+                            bottom = "─",
+                            none = " ",
+                        },
+                    },
+                    icons = {
+                        webdev_colors = true,
+                        git_placement = "before", -- Git 状态显示在图标前面
+                        padding = " ",
+                        symlink_arrow = " ➜ ",
+                        glyphs = {
+                            default = "󰈚",
+                            symlink = "",
+                            folder = {
+                                arrow_open = "",
+                                arrow_closed = "",
+                                default = "",
+                                open = "",
+                                empty = "",
+                                empty_open = "",
+                                symlink = "",
+                                symlink_open = "",
+                            },
+                            git = {
+                                unstaged = "✗",
+                                staged = "✓",
+                                unmerged = "",
+                                renamed = "➜",
+                                untracked = "★",
+                                deleted = "",
+                                ignored = "◌",
+                            },
+                        },
+                    },
+                },
+            })
+            -- vim.api.nvim_create_autocmd("User", {
+            --     pattern = "SnacksDashboardOpened",
+            --     callback = function()
+            --         api.tree.open({ focus = false })
+            --     end,
+            -- })
+
             vim.keymap.set('n', '<leader>t', ':NvimTreeToggle<CR>', { silent = true })
         end
     },
@@ -121,42 +192,71 @@ local plugins = {
     {
         "folke/snacks.nvim",
         priority = 1000,
+        lazy = false,
         opts = {
             lazygit = {
                 enabled = true,
                 configure = true,
             },
+            terminal = {},
             animate = {
                 enabled = true,
             },
+            
             picker = {
                 enabled = true,
             },
+            indent = { enabled = true },    -- 启用缩进线
+            input = { enabled = true },     -- 接管原生输入框
+            notifier = { enabled = true },  -- 接管通知
+            scope = { enabled = true },     -- 增强作用域感应
+            words = { enabled = true },     -- 自动高亮相同词
+            statuscolumn = { enabled = true }, -- 优化行号区显示
+            bigfile = { enabled = true },   -- 打开大文件时自动禁用重度插件防止卡顿
+            scroll = { enabled = true },
+            dim = { enabled = true },
+            animate = { enabled = true },
             dashboard = {
                 sections = {
                     { section = "header" },
                     { section = "keys", gap = 1, padding = 1 },
                     { pane = 2, icon = " ", title = "Recent Files", section = "recent_files", indent = 2, padding = 1 },
-                    { pane = 2, icon = " ", title = "Projects", section = "projects", indent = 2, padding = 1 },
-                    {
-                    pane = 2,
-                    icon = " ",
-                    title = "Git Status",
-                    section = "terminal",
-                    enabled = function()
-                        return Snacks.git.get_root() ~= nil
-                    end,
-                    cmd = "git status --short --branch --renames",
-                    height = 5,
-                    padding = 1,
-                    ttl = 5 * 60,
-                    indent = 3,
+                    { 
+                        pane = 2, 
+                        icon = " ", 
+                        title = "Projects", 
+                        section = "projects", 
+                        indent = 2, 
+                        padding = 1,
+                        -- 简化后的项目跳转逻辑
+                        action = function(target)
+                            Snacks.picker.projects({ source = "projects", target = target })
+                        end
                     },
                     { section = "startup" },
                 },
-                }
+            }
         },
+        keys = {
+            -- 基础查找 (替代 Telescope)
+            { "<leader>ff", function() Snacks.picker.files() end, desc = "查找文件" },
+            { "<leader>fb", function() Snacks.picker.buffers() end, desc = "查找缓冲区" },
+            { "<leader>fg", function() Snacks.picker.grep() end, desc = "全局搜索" },
+            { "<leader>fw", function() Snacks.picker.grep_word() end, desc = "搜索光标词", mode = { "n", "x" } },
+            { "<leader>fr", function() Snacks.picker.recent() end, desc = "最近文件" },
+            { "<leader>fp", function() Snacks.picker.projects() end, desc = "项目列表" },
+            -- 辅助查找
+            { "<leader>sh", function() Snacks.picker.help() end, desc = "帮助文档" },
+            { "<leader>sq", function() Snacks.picker.qflist() end, desc = "Quickfix 列表" },
+        }
     },
+
+    -- dressing
+    -- {
+    --     "stevearc/dressing.nvim",
+    --     opts = {},
+    -- },
+
     -- 多光标    
     {
     "brenton-leighton/multiple-cursors.nvim",
@@ -209,6 +309,77 @@ local plugins = {
         panel       = false,      -- Open Codex in a side-panel (vertical split) instead of floating window
         use_buffer  = false,      -- Capture Codex stdout into a normal buffer instead of a terminal buffer
     },
+    },
+
+    -- opencode
+    {
+        "nickjvandyke/opencode.nvim",
+        version = "*",
+        dependencies = { "folke/snacks.nvim", "akinsho/toggleterm.nvim" },
+        config = function()          
+            -- 1. 预定义 toggleterm 实例
+            local Terminal = require("toggleterm.terminal").Terminal
+            local opencode_cmd = "opencode --port"
+
+            -- 侧边栏实例
+            local opencode_side = Terminal:new({
+                cmd = opencode_cmd,
+                direction = "vertical",
+                size = function()
+                    return vim.o.columns * 0.4
+                end, -- 侧边栏宽度
+                hidden = true,
+            })
+
+            -- 浮动窗口实例
+            local opencode_float = Terminal:new({
+                cmd = opencode_cmd,
+                direction = "float",
+                float_opts = { border = "rounded" },
+                hidden = true,
+            })
+
+            -- 2. 告诉 opencode.nvim 如何管理 server
+            -- 这样当你按 <leader>oa (提问) 时，它知道该去哪个窗口找后端
+            vim.g.opencode_opts = {
+                -- prompts = {
+                --     explain_zh = "用中文解释这段代码: @this",
+                -- },
+                server = {
+                    toggle = function() opencode_side:toggle() end,
+                    start = function() opencode_side:open() end,
+                    stop = function() opencode_side:close() end,
+                }
+            }
+
+            local opencode = require("opencode")
+
+            -- 3. 快捷键映射
+            -- <leader>oo: 切换侧边栏
+            vim.keymap.set({ "n", "t" }, "<leader>oo", function() 
+                opencode_side:toggle() 
+            end, { desc = "Opencode: 侧边栏" })
+
+            -- <leader>of: 切换浮动窗口
+            vim.keymap.set({ "n", "t" }, "<leader>of", function() 
+                opencode_float:toggle() 
+            end, { desc = "Opencode: 浮动窗口" })
+
+            -- 提问 (自动关联到运行中的 server)
+            vim.keymap.set({ "n", "x" }, "<leader>oa", function() 
+                opencode.ask("@this: ", { submit = true }) 
+            end, { desc = "Opencode: 提问" })
+
+            -- 动作选择
+            vim.keymap.set({ "n", "x" }, "<leader>ox", function() 
+                opencode.select() 
+            end, { desc = "Opencode: 动作选择" })
+            
+            -- Operator 模式
+            vim.keymap.set({ "n", "x" }, "go", function() 
+                return opencode.operator("@this ") 
+            end, { desc = "Opencode: 范围操作", expr = true })
+        end,
     },
 
     -- 状态栏
@@ -283,23 +454,52 @@ local plugins = {
     },
 
     -- telescope
-    {
-        'nvim-telescope/telescope.nvim',
-        tag = '0.1.8',
-        dependencies = {
-            'nvim-lua/plenary.nvim',
-            -- 可选：扩展插件
-            'nvim-telescope/telescope-ui-select.nvim',
-        },
-        config = function()
-            require('telescope').setup({ defaults = { preview = { treesitter = false } } })
-            require('telescope').load_extension('ui-select')
-            local builtin = require('telescope.builtin')
-            vim.keymap.set('n', '<leader>ff', builtin.find_files)
-            vim.keymap.set('n', '<leader>fg', builtin.live_grep)
-            vim.keymap.set('n', '<leader>fb', builtin.buffers)
-        end
-    },
+    -- {
+    --     'nvim-telescope/telescope.nvim',
+    --     tag = '0.1.8',
+    --     dependencies = {
+    --         'nvim-lua/plenary.nvim',
+    --         'nvim-telescope/telescope-ui-select.nvim',
+    --         'nvim-telescope/telescope-live-grep-args.nvim',
+    --     },
+    --     config = function()
+    --         local telescope = require('telescope')
+    --         -- 引入快捷方式模块
+    --         local lga_shortcuts = require("telescope-live-grep-args.shortcuts")
+
+    --         telescope.setup({ 
+    --             defaults = { 
+    --                 preview = { treesitter = true } 
+    --             },
+    --             extensions = {
+    --                 live_grep_args = {
+    --                     auto_quoting = true, -- 核心：开启自动引号
+    --                 }
+    --             }
+    --         })
+
+    --         -- 加载扩展
+    --         telescope.load_extension('ui-select')
+    --         telescope.load_extension('live_grep_args')
+
+    --         local builtin = require('telescope.builtin')
+            
+    --         -- --- 基础快捷键 ---
+    --         vim.keymap.set('n', '<leader>ff', builtin.find_files)
+    --         vim.keymap.set('n', '<leader>fb', builtin.buffers)
+
+    --         -- --- 使用 live_grep_args 代替原生 live_grep ---
+    --         -- Normal 模式：直接打开搜索框
+    --         vim.keymap.set('n', '<leader>fg', telescope.extensions.live_grep_args.live_grep_args)
+            
+    --         -- Normal 模式：搜索当前光标下的单词 (README 推荐)
+    --         vim.keymap.set("n", "<leader>fw", lga_shortcuts.grep_word_under_cursor)
+
+    --         -- --- Visual 模式：使用插件自带的快捷函数 ---
+    --         -- 这样写会自动处理换行符、引号，并且格式完美
+    --         vim.keymap.set('v', '<leader>fg', lga_shortcuts.grep_visual_selection)
+    --     end
+    -- },
 
     -- lazy.nvim 配置
     {
@@ -360,10 +560,26 @@ local plugins = {
         })
         
         -- gemini
-        local gemini = Terminal:new({
-            cmd = "gemini",
+        -- local gemini = Terminal:new({
+        --     cmd = "gemini",
+        --     direction = "float",
+        --     hidden = true,
+        -- })
+
+        -- opencode
+        local opencode_chat = Terminal:new({
+            cmd = "opencode", -- 确保你已经在系统安装了 opencode cli
             direction = "float",
             hidden = true,
+            float_opts = {
+                border = "rounded",
+            },
+            -- 建议开启，这样在终端模式按 Esc 就能退出
+            on_open = function(term)
+                vim.cmd("startinsert!")
+                -- 在这个终端里单独映射退出键，避免和一般的 shell 冲突
+                -- vim.api.nvim_buf_set_keymap(term.bufnr, "t", "<Esc>", "<C-\\><C-n>:q<CR>", {noremap = true, silent = true})
+            end,
         })
 
         -- 快捷键
@@ -371,10 +587,11 @@ local plugins = {
         vim.keymap.set("n", "<leader>tf", function() float_term:toggle() end, { desc = "Float terminal" })
         vim.keymap.set("n", "<leader>tg", function() lazygit:toggle() end, { desc = "Lazygit" })
         vim.keymap.set("n", "<leader>tp", function() python:toggle() end, { desc = "Python REPL" })
-        vim.keymap.set("n", "<leader>th", function() gemini:toggle() end, { desc = "gemini cli" })
+        -- vim.keymap.set("n", "<leader>th", function() gemini:toggle() end, { desc = "gemini cli" })
+        vim.keymap.set("n", "<leader>oo", function() opencode_chat:toggle() end, { desc = "Opencode Chat (ToggleTerm)" })
         
         -- 终端模式快捷键
-        vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
+        vim.keymap.set("t", "<leader><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
         vim.keymap.set("t", "<C-h>", "<Cmd>wincmd h<CR>", { desc = "Go left window" })
         vim.keymap.set("t", "<C-j>", "<Cmd>wincmd j<CR>", { desc = "Go down window" })
         vim.keymap.set("t", "<C-k>", "<Cmd>wincmd k<CR>", { desc = "Go up window" })
@@ -473,6 +690,16 @@ local plugins = {
                 current_line_blame = true,
             })
         end
+    },
+
+    -- git可视化
+    {
+        "rbong/vim-flog",
+        lazy = true,
+        cmd = { "Flog", "Flogsplit", "Floggit" },
+        dependencies = {
+            "tpope/vim-fugitive",
+        },
     }
 
     -- AI 
@@ -553,24 +780,25 @@ local lspconfig = require('lspconfig')
 local mason_lspconfig = require('mason-lspconfig')
 local cmp_nvim_lsp = require('cmp_nvim_lsp')
 
+local capabilities = cmp_nvim_lsp.default_capabilities()
+
 -- 通用 LSP 配置
 local on_attach = function(client, bufnr)
-    -- 快捷键配置
     local opts = { buffer = bufnr, silent = true }
+    -- 核心：使用 Snacks Picker 替换原生 LSP 跳转
+    vim.keymap.set('n', 'gd', function() Snacks.picker.lsp_definitions() end, opts)
+    vim.keymap.set('n', 'gr', function() Snacks.picker.lsp_references() end, opts)
+    vim.keymap.set('n', 'gi', function() Snacks.picker.lsp_implementations() end, opts)
+    vim.keymap.set('n', '<leader>D', function() Snacks.picker.lsp_type_definitions() end, opts)
+    
+    -- 其他 LSP 功能保持原样
     vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, opts)
-    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
     vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
-    vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts)
-    vim.keymap.set('n', '<C-k>', vim.lsp.buf.signature_help, opts)
-    vim.keymap.set('n', '<leader>D', vim.lsp.buf.type_definition, opts)
     vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, opts)
-    vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
     vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, opts)
     vim.keymap.set('n', '<leader>f', function() vim.lsp.buf.format { async = true } end, opts)
 end
 
--- 增强的 LSP 能力配置
-local capabilities = cmp_nvim_lsp.default_capabilities()
 capabilities.textDocument.completion.completionItem.snippetSupport = true
 capabilities.textDocument.completion.completionItem.resolveSupport = {
     properties = {
