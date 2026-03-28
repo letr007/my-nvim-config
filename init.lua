@@ -206,6 +206,16 @@ local plugins = {
             picker = {
                 enabled = true,
             },
+            image = {
+                enabled = true,
+                -- Neovide 环境下建议保持默认，它会自动识别渲染方式
+                doc = {
+                    inline = true,      -- 在文档内直接显示
+                    float = true,       -- 悬浮预览
+                    max_width = 80,
+                    max_height = 40,
+                },
+            },
             indent = { enabled = true },    -- 启用缩进线
             input = { enabled = true },     -- 接管原生输入框
             notifier = { enabled = true },  -- 接管通知
@@ -215,7 +225,6 @@ local plugins = {
             bigfile = { enabled = true },   -- 打开大文件时自动禁用重度插件防止卡顿
             scroll = { enabled = true },
             dim = { enabled = true },
-            animate = { enabled = true },
             dashboard = {
                 sections = {
                     { section = "header" },
@@ -228,14 +237,10 @@ local plugins = {
                         section = "projects", 
                         indent = 2, 
                         padding = 1,
-                        -- 简化后的项目跳转逻辑
-                        action = function(target)
-                            Snacks.picker.projects({ source = "projects", target = target })
-                        end
                     },
                     { section = "startup" },
                 },
-            }
+            },
         },
         keys = {
             -- 基础查找 (替代 Telescope)
@@ -263,8 +268,8 @@ local plugins = {
     version = "*",  -- Use the latest tagged version
     opts = {},  -- This causes the plugin setup function to be called
     keys = {
-        {"<C-j>", "<Cmd>MultipleCursorsAddDown<CR>", mode = {"n", "x"}, desc = "Add cursor and move down"},
-        {"<C-k>", "<Cmd>MultipleCursorsAddUp<CR>", mode = {"n", "x"}, desc = "Add cursor and move up"},
+        -- {"<C-j>", "<Cmd>MultipleCursorsAddDown<CR>", mode = {"n", "x"}, desc = "Add cursor and move down"},
+        -- {"<C-k>", "<Cmd>MultipleCursorsAddUp<CR>", mode = {"n", "x"}, desc = "Add cursor and move up"},
 
         {"<C-Up>", "<Cmd>MultipleCursorsAddUp<CR>", mode = {"n", "i", "x"}, desc = "Add cursor and move up"},
         {"<C-Down>", "<Cmd>MultipleCursorsAddDown<CR>", mode = {"n", "i", "x"}, desc = "Add cursor and move down"},
@@ -453,54 +458,6 @@ local plugins = {
         end
     },
 
-    -- telescope
-    -- {
-    --     'nvim-telescope/telescope.nvim',
-    --     tag = '0.1.8',
-    --     dependencies = {
-    --         'nvim-lua/plenary.nvim',
-    --         'nvim-telescope/telescope-ui-select.nvim',
-    --         'nvim-telescope/telescope-live-grep-args.nvim',
-    --     },
-    --     config = function()
-    --         local telescope = require('telescope')
-    --         -- 引入快捷方式模块
-    --         local lga_shortcuts = require("telescope-live-grep-args.shortcuts")
-
-    --         telescope.setup({ 
-    --             defaults = { 
-    --                 preview = { treesitter = true } 
-    --             },
-    --             extensions = {
-    --                 live_grep_args = {
-    --                     auto_quoting = true, -- 核心：开启自动引号
-    --                 }
-    --             }
-    --         })
-
-    --         -- 加载扩展
-    --         telescope.load_extension('ui-select')
-    --         telescope.load_extension('live_grep_args')
-
-    --         local builtin = require('telescope.builtin')
-            
-    --         -- --- 基础快捷键 ---
-    --         vim.keymap.set('n', '<leader>ff', builtin.find_files)
-    --         vim.keymap.set('n', '<leader>fb', builtin.buffers)
-
-    --         -- --- 使用 live_grep_args 代替原生 live_grep ---
-    --         -- Normal 模式：直接打开搜索框
-    --         vim.keymap.set('n', '<leader>fg', telescope.extensions.live_grep_args.live_grep_args)
-            
-    --         -- Normal 模式：搜索当前光标下的单词 (README 推荐)
-    --         vim.keymap.set("n", "<leader>fw", lga_shortcuts.grep_word_under_cursor)
-
-    --         -- --- Visual 模式：使用插件自带的快捷函数 ---
-    --         -- 这样写会自动处理换行符、引号，并且格式完美
-    --         vim.keymap.set('v', '<leader>fg', lga_shortcuts.grep_visual_selection)
-    --     end
-    -- },
-
     -- lazy.nvim 配置
     {
     "akinsho/toggleterm.nvim",
@@ -567,20 +524,19 @@ local plugins = {
         -- })
 
         -- opencode
-        local opencode_chat = Terminal:new({
-            cmd = "opencode", -- 确保你已经在系统安装了 opencode cli
-            direction = "float",
-            hidden = true,
-            float_opts = {
-                border = "rounded",
-            },
-            -- 建议开启，这样在终端模式按 Esc 就能退出
-            on_open = function(term)
-                vim.cmd("startinsert!")
-                -- 在这个终端里单独映射退出键，避免和一般的 shell 冲突
-                -- vim.api.nvim_buf_set_keymap(term.bufnr, "t", "<Esc>", "<C-\\><C-n>:q<CR>", {noremap = true, silent = true})
-            end,
-        })
+        -- local opencode_chat = Terminal:new({
+        --     cmd = "opencode", -- 确保你已经在系统安装了 opencode cli
+        --     direction = "float",
+        --     hidden = true,
+        --     float_opts = {
+        --         border = "rounded",
+        --     },
+        --     -- 建议开启，这样在终端模式按 Esc 就能退出
+        --     on_open = function(term)
+        --         vim.cmd("startinsert!")
+        --         -- 在这个终端里单独映射退出键，避免和一般的 shell 冲突
+        --         -- vim.api.nvim_buf_set_keymap(term.bufnr, "t", "<Esc>", "<C-\\><C-n>:q<CR>", {noremap = true, silent = true})
+
 
         -- 快捷键
         vim.keymap.set("n", "<leader>tt", "<cmd>ToggleTerm<CR>", { desc = "Toggle terminal" })
@@ -700,82 +656,13 @@ local plugins = {
         dependencies = {
             "tpope/vim-fugitive",
         },
-    }
-
-    -- AI 
-    --{
-    --"yetone/avante.nvim",
-    ---- 如果您想从源代码构建，请执行 `make BUILD_FROM_SOURCE=true`
-    ---- ⚠️ 一定要加上这一行配置！！！！！
-    --build = vim.fn.has("win32") ~= 0
-    --    and "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false"
-    --    or "make",
-    --event = "VeryLazy",
-    --version = false, -- 永远不要将此值设置为 "*"！永远不要！
-    -----@module 'avante'
-    -----@type avante.Config
-    --opts = {
-    --    -- 在此处添加任何选项
-    --    -- 例如
-    --    provider = "openai",
-    --    providers = {
-    --        openai = {
-    --            endpoint = "https://api.deepseek.com/v1/",
-    --            model = "deepseek-chat",
-    --            timeout = 60000,  -- 可适当延长
-    --            extra_request_body = {
-    --                temperature = 0.7,
-    --                max_tokens = 4096,
-    --                top_p = 0.95,
-    --                frequency_penalty = 0.0,
-    --                presence_penalty = 0.0,
-    --                stream = true,  -- 如果插件支持流式响应
-    --            },
-    --        }
-    --    },
-    --},
-    --dependencies = {
-    --    "nvim-lua/plenary.nvim",
-    --    "MunifTanjim/nui.nvim",
-    --    --- 以下依赖项是可选的，
-    --    "echasnovski/mini.pick", -- 用于文件选择器提供者 mini.pick
-    --    "nvim-telescope/telescope.nvim", -- 用于文件选择器提供者 telescope
-    --    "hrsh7th/nvim-cmp", -- avante 命令和提及的自动完成
-    --    "ibhagwan/fzf-lua", -- 用于文件选择器提供者 fzf
-    --    "nvim-tree/nvim-web-devicons", -- 或 echasnovski/mini.icons
-    --    "zbirenbaum/copilot.lua", -- 用于 providers='copilot'
-    --    {
-    --    -- 支持图像粘贴
-    --    "HakonHarnes/img-clip.nvim",
-    --    event = "VeryLazy",
-    --    opts = {
-    --        -- 推荐设置
-    --        default = {
-    --        embed_image_as_base64 = false,
-    --        prompt_for_file_name = false,
-    --        drag_and_drop = {
-    --            insert_mode = true,
-    --        },
-    --        -- Windows 用户必需
-    --        use_absolute_path = true,
-    --        },
-    --    },
-    --    },
-    --    {
-    --    -- 如果您有 lazy=true，请确保正确设置
-    --    'MeanderingProgrammer/render-markdown.nvim',
-    --    opts = {
-    --        file_types = { "markdown", "Avante" },
-    --    },
-    --    ft = { "markdown", "Avante" },
-    --    },
-    --},
-    --}
+    },
 }
 
 require("lazy").setup(plugins)
 
 -- ==================== LSP 配置 ====================
+vim.lsp.set_log_level("error")
 local lspconfig = require('lspconfig')
 local mason_lspconfig = require('mason-lspconfig')
 local cmp_nvim_lsp = require('cmp_nvim_lsp')
@@ -797,6 +684,7 @@ local on_attach = function(client, bufnr)
     vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, opts)
     vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, opts)
     vim.keymap.set('n', '<leader>f', function() vim.lsp.buf.format { async = true } end, opts)
+    vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float, opts)
 end
 
 capabilities.textDocument.completion.completionItem.snippetSupport = true
@@ -907,3 +795,13 @@ vim.g.loaded_netrwPlugin = 1
 
 -- 应用颜色主题
 -- vim.cmd.colorscheme("catppuccin")
+-- neovide
+vim.o.guifont = "Maple Mono NF CN:h12"
+if vim.g.neovide then
+    -- 丝滑的光标移动动画（配合 Snacks.scroll）
+    vim.g.neovide_cursor_animation_length = 0.13
+    vim.g.neovide_cursor_trail_size = 0.8
+    -- 窗口浮动动画（让 Snacks Picker 弹出时更灵动）
+    vim.g.neovide_floating_blur_amount_x = 2.0
+    vim.g.neovide_floating_blur_amount_y = 2.0
+end
